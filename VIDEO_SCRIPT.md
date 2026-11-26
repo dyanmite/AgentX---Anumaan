@@ -7,7 +7,7 @@
 
 | Time | Screen | Voice-over |
 |---|---|---|
-| 0:00–0:15 | **Listen** view, empty. Type the README request and press *Hear it*. Let it run. | "A good shop assistant is already walking to the shelf before you finish your sentence, and never hands you the wrong thing. This is Anumaan." |
+| 0:00–0:15 | **Listen** view, empty. Type the README request and press *Play*. Let it run. | "A good shop assistant is already walking to the shelf before you finish your sentence, and never hands you the wrong thing. This is Anumaan." |
 | 0:15–0:35 | Same run finishing: filters fill, the shelf drops to 1 product, the confidence bar crosses its mark, the commit flag appears. | "Every word, it re-reads the request into five filters and scores a confidence: the chance that exactly one product fits, times the chance no correction is still coming. When that crosses 0.975, it commits." |
 | 0:35–1:00 | Click the **correction** example ("large I mean extra large"). Pause when "large" gets struck through. | "Shoppers change their minds. 'Large… I mean extra large'. The old value is struck out, and nothing was shown too early." |
 | 1:00–1:20 | Click the **after the end** example ("…size 8 UK. sorry, I meant UK 9"). | "The hardest case: a correction after the request sounded finished. Committing right after a value is wrong 9.4% of the time, so Anumaan waits for the closing words." |

@@ -88,7 +88,7 @@ Then open **http://127.0.0.1:8765** in Chrome. Use light mode for presenting (th
 ## 5. The three screens: what to point at
 
 ### Listen (the main demo)
-- **Type or pick an example**, then press **Hear it**. The sentence plays word by word.
+- **Pick an example** (it plays straight away) **or type your own and press Play**. The sentence is fed to Anumaan word by word, so you can watch it think. There's **no sound**: the button plays the words *into* the agent, not out loud.
 - **Coloured words** = words it understood. Green underline = category, purple = colour, blue = size, olive = budget, brown = brand.
 - **Struck-through red word** = something the shopper corrected ("large" → "extra large").
 - **Gold ring + "Committed" tag** = the exact word where it locked in the answer.
@@ -115,11 +115,11 @@ Then open **http://127.0.0.1:8765** in Chrome. Use light mode for presenting (th
 | Time | Do this | Say this |
 |---|---|---|
 | 0:00 | Open **Listen**. | "Shopping apps wait for you to finish. Anumaan finds the product *while* you're still talking, and never shows the wrong one." |
-| 0:20 | Click the **Correction** example, then **Hear it**. | "Watch it read one word at a time. Coloured words are what it understood: brand, colour, budget." |
+| 0:20 | Click the **Correction** example (it plays straight away). | "Watch it read one word at a time. Coloured words are what it understood: brand, colour, budget." |
 | 0:40 | When "large" gets struck through, point at it. | "The shopper changed their mind: large, *I mean* extra large. It didn't commit early, so it didn't get fooled." |
 | 1:00 | Point at the gold "Committed" on "for". | "Here, on 'for', the shopper moved on to *why* they want it. Exactly one product fits, so it commits. Two words early, and correct." |
 | 1:20 | Point at the result card and the Decision checklist. | "All four checks pass, and confidence crosses the line. That's the rule it follows." |
-| 1:40 | Click **Hinglish**, then **Hear it**. | "It understands how India actually shops: 'nahi' as a correction, 'dikhao na' as the end." |
+| 1:40 | Click **Hinglish**. | "It understands how India actually shops: 'nahi' as a correction, 'dikhao na' as the end." |
 | 2:00 | Go to **Ledger**. | "Official scoring: 43.9 against a baseline of 20, 100% accurate, zero wrong products. A bolder setting scores a bit higher but shows wrong products, so we chose zero." |
 | 2:30 | Back to Listen; type your own request or press **Speak**. | "Works on anything you say, typed or spoken, in half a millisecond per word, with no AI model to pay for." |
 
