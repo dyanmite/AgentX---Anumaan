@@ -1,0 +1,19 @@
+# Python
+__pycache__/
+*.pyc
+
+# local tool settings
+.claude/
+
+# organisers' documents and the raw kit download (the extracted kit in starter_kit/ is kept,
+# because run_all.py and evaluate.py need it to reproduce the scores)
+AgentX_*.pdf
+new guidilines.pdf
+starter_kit_c1_dl/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/

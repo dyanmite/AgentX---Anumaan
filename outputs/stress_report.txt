@@ -1,0 +1,20 @@
+agent               ..\..\anumaan\agent.py
+requests            600   (stress.jsonl)
+accuracy            0.953   (baseline 0.328)
+wrong commits       0 in 0 requests
+earliness           1.27 words before the end (8.5% of the request)
+searches/request    1.02   (wasted 0.02)
+latency             0.47 ms/word, p95 1.22 ms
+SCORE               43.2   (baseline 12.3)
+
+by tag              n    accuracy  wrong  earliness  score
+  code_mixed          62    1.000      0     10.1%    46.0
+  correction         140    1.000      0      7.6%    44.6
+  late_constraint     84    1.000      0      9.5%    45.7
+  out_of_vocab        69    0.594      0      3.7%    25.6
+  plain              245    1.000      0      9.5%    45.7
+
+filters you reported at the last word, vs the gold ones (600 requests):
+  category 0.98  colour 0.94  size 1.00  brand 1.00  max_price 1.00
+
+per-request results: ..\..\outputs\stress_results.jsonl
