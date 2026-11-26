@@ -647,3 +647,22 @@ main { overflow-x: clip; }
   .cell-head .tl-key { display: none; }
   .tile .v span { white-space: normal; }
 }
+
+/* requests for things this store doesn't sell */
+.banner.miss { background: var(--amber-soft); color: var(--ink); border: 1px solid color-mix(in srgb, var(--amber) 35%, transparent); }
+.banner.miss .ico { color: var(--amber); }
+.banner.miss b { color: var(--amber); }
+.verdict.miss .vi { background: var(--amber-soft); color: var(--amber); }
+.verdict.miss .say { color: var(--amber); }
+.result.miss { border-style: dashed; border-color: var(--amber); opacity: .9; }
+.result.miss .art { filter: saturate(.5); }
+
+/* what the practice store sells */
+.store-hint { margin: calc(-1 * var(--sp-4)) 0 var(--sp-5); font-size: 13.5px; color: var(--ink-2); }
+.store-hint:empty { display: none; }
+.store-hint summary { cursor: pointer; display: inline-flex; align-items: center; gap: 6px; color: var(--accent); font-weight: 500; list-style: none; }
+.store-hint summary::-webkit-details-marker { display: none; }
+.store-hint summary .ico { width: 14px; height: 14px; }
+.store-hint[open] { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md); padding: var(--sp-3) var(--sp-4); }
+.store-hint p { margin: var(--sp-2) 0 0; line-height: 1.55; }
+.store-hint b { color: var(--ink); font-weight: 600; }

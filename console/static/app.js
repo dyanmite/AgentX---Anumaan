@@ -185,6 +185,9 @@ class Stage {
     const from = this.step || 0;
     this.step = Math.max(1, Math.min(step, n));
     const row = this.run.rows[this.step - 1];
+    const lastRow = this.run.rows[n - 1];
+    // nothing recognisable as a category or brand, but content words it didn't know: not sold here
+    this.offCatalogue = !lastRow.slots.category && !lastRow.slots.brand && (this.run.unknown || []).length > 0;
     // the commit moment plays whenever we arrive at it moving forward
     const pulse = !!row.commit && from < this.step;
     this.renderFlow(row);
@@ -230,7 +233,7 @@ class Stage {
       ["Listen", `word ${this.step} of ${n}${this.live ? "+" : ""}`, true, !filled],
       ["Understand", `${filled} of 5 filters`, filled > 0 && (committed || done), filled > 0 && !committed && !done],
       ["Commit", committed ? `locked at “${run.words[cw - 1]}”` : done ? "no early commit" : row.gate.unique ? "one fits, checking" : "waiting", committed, !committed && !done && filled > 0 && row.gate.unique],
-      ["Result", p ? p.title : done ? "none" : "not yet", done, committed && !done],
+      ["Result", done && this.offCatalogue ? "no match in this store" : p ? p.title : done ? "none" : "not yet", done, committed && !done],
     ];
     this.part("flow").innerHTML = steps.map(([t, s, isDone, active], i) =>
       `<li class="${isDone ? "done" : ""}${active ? " active" : ""}${i === 2 ? " c-commit" : ""}"><span class="n">${isDone ? icon(i === 2 ? "lock" : "check", "ico") : i + 1}</span>
@@ -283,6 +286,9 @@ class Stage {
       el.className = "banner commit";
       const when = this.live ? "" : early ? `, ${plural(early, "word")} before the shopper finished` : ", on the final word";
       el.innerHTML = `${icon("lock")}<span><b>Anumaan committed</b> at “${esc(run.words[cw - 1])}”, word ${cw} of ${n}${when}. The result is final.</span>`;
+    } else if (this.ended() && this.offCatalogue) {
+      el.className = "banner miss";
+      el.innerHTML = `${icon("alert")}<span><b>Nothing in this store matches</b> ${this.run.unknown.slice(0, 4).map((w) => `“${esc(w)}”`).join(", ")}. The practice catalogue only has fashion and lifestyle products from made-up brands, so Anumaan never committed. The card below is just the closest keyword match, not an answer.</span>`;
     } else if (this.ended()) {
       el.className = "banner info";
       el.innerHTML = `${icon("flag")}<span>No early commit on this request: the answer was confirmed after the last word.</span>`;
@@ -319,13 +325,14 @@ class Stage {
     if (hero) {
       const g = run.gold;
       let st;
-      if (done && g) st = g.correct ? `<span class="chip good">${icon("check")}Matches target</span>` : `<span class="chip bad">${icon("x")}Not the target</span>`;
+      if (done && this.offCatalogue) st = `<span class="chip warn">${icon("alert")}Closest match only</span>`;
+      else if (done && g) st = g.correct ? `<span class="chip good">${icon("check")}Matches target</span>` : `<span class="chip bad">${icon("x")}Not the target</span>`;
       else if (committed) st = `<span class="chip gold">${icon("lock")}Committed</span>`;
       else if (done) st = `<span class="chip">Final answer</span>`;
       else st = `<span class="chip">${icon("dots")}Only match · checking</span>`;
       const locked = committed && !done ? " locked" : committed && done && (!g || g.correct) ? " locked" : "";
       const tag = known ? `${c} of ${N.toLocaleString("en-IN")} fit` : "confirmed at the end";
-      html = `<div class="result${locked}${pulse ? " lock-in" : ""}${done && g && !g.correct ? " target-miss" : ""}" style="--pc:${SWATCH[hero.colour] || "#999"}">
+      html = `<div class="result${locked}${pulse ? " lock-in" : ""}${done && this.offCatalogue ? " miss" : ""}${done && g && !g.correct ? " target-miss" : ""}" style="--pc:${SWATCH[hero.colour] || "#999"}">
           <div class="art"><span class="cat">${esc(hero.category)}</span><span class="state">${st}</span></div>
           <div class="body"><div class="ttl">${esc(hero.title)}</div>
             <div class="attrs"><span class="chip">${esc(hero.brand)}</span><span class="chip">${esc(hero.colour)}</span>${hero.size ? `<span class="chip">size ${esc(hero.size)}</span>` : ""}</div>
@@ -369,6 +376,7 @@ class Stage {
     let v, ic, say, sub;
     if (row.commit_broken) { v = "warn"; ic = "alert"; say = "The answer changed after the commit"; sub = "A late correction overruled the shown product."; }
     else if (row.committed) { v = "commit"; ic = "lock"; say = "Committed. The result is final."; sub = `Locked at “${run.words[cw - 1]}”${this.live ? "" : n - cw ? `, ${plural(n - cw, "word")} early` : ", the final word"}.`; }
+    else if (done && this.offCatalogue) { v = "miss"; ic = "alert"; say = "No match in this catalogue"; sub = "Nothing fits what was asked, so it never committed and never showed a wrong product early."; }
     else if (done) { v = ""; ic = "flag"; say = "Request finished"; sub = run.final.how; }
     else if (!g.filters) { v = "wait"; ic = "ear"; say = "Listening"; sub = "Not enough detail to narrow the shelf yet."; }
     else if (!g.settled) { v = "wait"; ic = "dots"; say = "Waiting for the value to finish"; sub = row.open_reason.charAt(0).toUpperCase() + row.open_reason.slice(1) + "."; }
@@ -432,7 +440,9 @@ class Stage {
       ].join("");
     } else {
       el.innerHTML = [
-        tile("wide", "Final answer", p ? `${esc(p.title)} <small class="muted">· ${inr(p.price)}</small>` : "none"),
+        this.offCatalogue
+          ? tile("wide warn", "Final answer", `No match in this store <small class="muted">· closest: ${p ? esc(p.title) : "none"}</small>`, "alert")
+          : tile("wide", "Final answer", p ? `${esc(p.title)} <small class="muted">· ${inr(p.price)}</small>` : "none"),
         tile(f.commit_word && n - f.commit_word ? "warn" : "", "Committed early", f.commit_word && n - f.commit_word ? plural(n - f.commit_word, "word") + " before the end" : f.commit_word ? "on the final word" : "at the end", f.commit_word ? "lock" : ""),
         tile("", "Searches", plural(f.searches, "search"), "", "searches"),
       ].join("");
@@ -475,6 +485,14 @@ function initListen() {
       try { listenStage.load(await api("/api/trace", { text: v.trim() }), { animate: false, live: true }); } catch (err) { /* keep typing */ }
     }, 60);
   });
+  const m = state.meta;
+  if (m.categories) {
+    $("#store-hint").innerHTML = `<summary>${icon("spark")}What can I ask for?</summary>
+      <p>This is the challenge's practice store: ${m.catalogue_size.toLocaleString("en-IN")} fashion and lifestyle products from made-up brands. No laptops, phones, or real brands like Nike or Asus.</p>
+      <p><b>Products:</b> ${m.categories.map(esc).join(", ")}</p>
+      <p><b>Brands:</b> ${m.brands.map(esc).join(", ")}</p>
+      <p><b>Colours, sizes, budgets:</b> any colour, sizes like S/M/L/XL or 6–11, and a budget such as “under 2500”, “below 1.5k” or “satrah sau ke andar”.</p>`;
+  }
   // open on a finished example rather than an empty page
   $("#ask-text").value = EXAMPLES[1][1];
   $$("#examples button")[1].classList.add("on");

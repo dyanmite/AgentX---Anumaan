@@ -43,6 +43,27 @@ So Anumaan waits for that "moving on" moment. That's the whole trick.
 
 ---
 
+## 2b. What can you ask for? (read this before demoing!)
+
+Anumaan searches the **challenge's practice store**, not Amazon. It has **1,074 products, all fashion and lifestyle**, from **made-up brands**.
+
+- **Products:** backpacks, caps, dresses, headphones, hoodies, jackets, jeans, kurtas, running shoes, sandals, shirts, sneakers, t-shirts, track pants, wallets, watches
+- **Brands:** Audora, Carrafel, Horavo, Kesar Loom, Kudova, Ledgerly, Loomsy, Mehrin, Northweft, Pacevo, Packwise, Sonquil, Strydo, Tanaro, Tikkra, Urbanyx, Wavlo, Zentrail
+- **Colours, sizes, budget:** any common colour; sizes like S/M/L/XL or shoe sizes 6–11; a budget like "under 2500", "below 1.5k", "satrah sau ke andar".
+
+**There are no laptops, phones, or real brands (Asus, Nike, Samsung…).** If you ask for "Asus gaming laptop", it correctly finds nothing and never commits. The screen then says "Nothing in this store matches 'asus', 'gaming', 'laptop'" and shows the closest keyword match (a *laptop backpack*), clearly marked as not an answer. There's also a **"What can I ask for?"** link under the example buttons that lists all of this.
+
+Good requests to type live (each one commits early, which I've tested):
+- "I want white Strydo running shoes size 9, no wait, 10, under 6000 for my dad please" (correction; commits 3 words early)
+- "Loomsy pink dress size S under 3000 for a party please" (commits 3 words early)
+- "mujhe maroon Tanaro kurta size L do hazaar ke andar chahiye shaadi ke liye" (Hinglish; commits 3 words early)
+
+**Why some requests don't commit early:** if 2 or more products still fit everything you said (say, two black Pacevo hoodies in M under 3000), Anumaan **waits** instead of guessing. At the end it picks the best match. That's the "never show a wrong product" rule working. Add one more detail (brand, colour, size or budget) and end with a "moving on" phrase ("for my dad", "please", "chahiye") to see the early commit.
+
+> **If a judge asks "Can it do laptops?":** "Yes, if the store sells them. A shop only has to load its own catalogue. The challenge gave us this fashion catalogue, so that's what it searches."
+
+---
+
 ## 3. The four steps (what the strip on top of the screen shows)
 
 1. **Listen:** it hears the next word.

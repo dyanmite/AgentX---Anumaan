@@ -53,6 +53,25 @@ def product(pid):
     return anumaan.summary(p) if p else None
 
 
+# words too common to be worth pointing out when a request names something the store doesn't sell
+FILLER = set("""a an the i im i'm me my we you your it its is are was be to of for in on at by with and or but so
+want need needs looking look get give show find buy have has do does please pls hi hello hey ok okay yeah yes yaa
+some any one that this these those can could would like also just really very only if there here""".split())
+
+
+def unknown_words(reading):
+    """Content words the parser could not map to any catalogue value (display only)."""
+    if reading is None:
+        return []
+    seen, out = set(), []
+    for w in reading.unknown_words:
+        w = w.strip(".,!?\"'").lower()
+        if len(w) > 2 and w not in FILLER and not w.isdigit() and w not in seen:
+            seen.add(w)
+            out.append(w)
+    return out
+
+
 def run_trace(words, policy="eager", request=None):
     tools = evaluate.Tools()
     a = anumaan.Agent(tools, trigger=policy)
@@ -65,7 +84,8 @@ def run_trace(words, policy="eager", request=None):
     final = a.finish()
     rows, fin = a.trace[:-1], a.trace[-1]
     payload = {"words": words, "rows": rows, "final": fin, "policy": policy,
-               "catalogue_size": len(CATALOGUE), "searches": tools.searches}
+               "catalogue_size": len(CATALOGUE), "searches": tools.searches,
+               "unknown": unknown_words(a.reading)}
     if request:
         scored = evaluate.score_one(request, commits, final, tools.searches, None)
         payload["gold"] = {"id": request["id"], "tags": request.get("tags", []), "target": request["target"],
@@ -133,6 +153,8 @@ class Handler(SimpleHTTPRequestHandler):
         try:
             if url.path == "/api/meta":
                 return self._json({"catalogue_size": len(CATALOGUE),
+                                   "categories": sorted({p["category"] for p in CATALOGUE.values()}),
+                                   "brands": sorted({p["brand"] for p in CATALOGUE.values()}),
                                    "thresholds": anumaan.POLICY_THRESHOLDS,
                                    "datasets": {k: v[0] for k, v in DATASETS.items() if v[1].exists()},
                                    "policies": POLICIES})
