@@ -34,6 +34,9 @@ POLICIES = {
     "eager": "Anumaan (default)",
     "bold": "Bold: commit as a new phrase opens",
 }
+# The adjustable limit on wasted searches (the first search is free; each one after it is
+# "wasted" and costs 0.02 under evaluate.py). None = no limit. The agent enforces it itself.
+SEARCH_LIMITS = [None, 2, 1, 0]
 CATALOGUE = {p["product_id"]: p for p in load_catalogue()}
 _cache, _lock = {}, threading.Lock()
 
@@ -72,9 +75,9 @@ def unknown_words(reading):
     return out
 
 
-def run_trace(words, policy="eager", request=None):
+def run_trace(words, policy="eager", request=None, max_wasted=None):
     tools = evaluate.Tools()
-    a = anumaan.Agent(tools, trigger=policy)
+    a = anumaan.Agent(tools, trigger=policy, max_wasted_searches=max_wasted)
     a.start(request["id"] if request else "live")
     commits = []
     for t, w in enumerate(words, 1):
@@ -84,7 +87,7 @@ def run_trace(words, policy="eager", request=None):
     final = a.finish()
     rows, fin = a.trace[:-1], a.trace[-1]
     payload = {"words": words, "rows": rows, "final": fin, "policy": policy,
-               "catalogue_size": len(CATALOGUE), "searches": tools.searches,
+               "catalogue_size": len(CATALOGUE), "searches": tools.searches, "max_wasted": max_wasted,
                "unknown": unknown_words(a.reading)}
     if request:
         scored = evaluate.score_one(request, commits, final, tools.searches, None)
@@ -131,6 +134,26 @@ def benchmark(name):
         return out
 
 
+def search_limits(name):
+    """The default agent scored under each limit on wasted searches."""
+    key = ("limits", name)
+    with _lock:
+        if key in _cache:
+            return _cache[key]
+    reqs = load_requests(name)
+    out = []
+    for lim in SEARCH_LIMITS:
+        res, _ = evaluate.run(lambda tools, m=lim: anumaan.Agent(tools, max_wasted_searches=m), reqs)
+        s = evaluate.summarise(res)
+        out.append({"limit": lim, "score": s["score"], "accuracy": s["accuracy"], "searches": s["searches"],
+                    "wasted": s["wasted"], "wrong_commits": s["wrong_commits"], "early_share": s["early_share"],
+                    "max_searches": max(r["searches"] for r in res)})
+    out = {"dataset": name, "n": len(reqs), "limits": out}
+    with _lock:
+        _cache[key] = out
+    return out
+
+
 class Handler(SimpleHTTPRequestHandler):
     def __init__(self, *a, **kw):
         super().__init__(*a, directory=str(STATIC), **kw)
@@ -157,13 +180,16 @@ class Handler(SimpleHTTPRequestHandler):
                                    "brands": sorted({p["brand"] for p in CATALOGUE.values()}),
                                    "thresholds": anumaan.POLICY_THRESHOLDS,
                                    "datasets": {k: v[0] for k, v in DATASETS.items() if v[1].exists()},
-                                   "policies": POLICIES})
+                                   "policies": POLICIES,
+                                   "search_limits": SEARCH_LIMITS})
             if url.path == "/api/requests":
                 reqs = load_requests(q.get("set", "dev"))
                 return self._json([{"id": r["id"], "text": r["text"], "tags": r.get("tags", []),
                                     "n": len(r["words"]), "earliest": r.get("earliest")} for r in reqs])
             if url.path == "/api/benchmark":
                 return self._json(benchmark(q.get("set", "dev")))
+            if url.path == "/api/search-limits":
+                return self._json(search_limits(q.get("set", "dev")))
         except KeyError as e:
             return self._json({"error": f"unknown dataset {e}"}, 404)
         if url.path in ("/", ""):
@@ -181,16 +207,19 @@ class Handler(SimpleHTTPRequestHandler):
             policy = body.get("policy", "eager")
             if policy not in POLICIES:
                 return self._json({"error": "unknown policy"}, 400)
+            mw = body.get("max_wasted")
+            if mw not in SEARCH_LIMITS:
+                return self._json({"error": "unknown search limit"}, 400)
             if body.get("id"):
                 reqs = {r["id"]: r for r in load_requests(body.get("set", "dev"))}
                 req = reqs.get(body["id"])
                 if not req:
                     return self._json({"error": "unknown request"}, 404)
-                return self._json(run_trace(req["words"], policy, req))
+                return self._json(run_trace(req["words"], policy, req, mw))
             words = str(body.get("text", "")).split()[:60]
             if not words:
                 return self._json({"error": "empty request"}, 400)
-            return self._json(run_trace(words, policy))
+            return self._json(run_trace(words, policy, max_wasted=mw))
         return self._json({"error": "not found"}, 404)
 
 
@@ -198,7 +227,12 @@ def main():
     port = int(sys.argv[1]) if len(sys.argv) > 1 else 8765
     srv = ThreadingHTTPServer(("127.0.0.1", port), Handler)
     print(f"Anumaan Console on http://127.0.0.1:{port}")
-    threading.Thread(target=benchmark, args=("dev",), daemon=True).start()   # warm the ledger
+    def warm():   # the ledger's numbers, computed once in the background
+        benchmark("dev")
+        for name in DATASETS:
+            if DATASETS[name][1].exists():
+                search_limits(name)
+    threading.Thread(target=warm, daemon=True).start()
     srv.serve_forever()
 
 

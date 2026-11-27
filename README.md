@@ -9,7 +9,7 @@
 | Wrong commits | **0** | 0 |
 | Earliness | 6.5% of words (best possible 16.3%) | 0% |
 | Searches / request | **1.00** | 1.53 |
-| Latency | ~0.5 ms / word, no model calls | n/a |
+| Latency | under 1 ms / word, no model calls | n/a |
 
 Results on wording the agent has never seen, from 1,200 generated requests using new synonyms, cues, fillers and number formats:
 

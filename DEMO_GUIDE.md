@@ -94,7 +94,8 @@ Then open **http://127.0.0.1:8765** in Chrome. Use light mode for presenting (th
 - **Gold ring + "Committed" tag** = the exact word where it locked in the answer.
 - **Result card** (middle) = the product it chose. It turns gold when committed.
 - **Decision** (right) = four checklist items. When all four are ticked, it commits. The **confidence bar** has to cross the black line (0.975).
-- **Word by word** (bottom) = bar chart. Taller bar = fewer products left. The gold bar marks the commit.
+- **Word by word** (bottom) = bar chart. Taller bar = fewer products left. The gold bar marks the commit. The **black line is confidence**: it rises word by word, and the commit happens the moment it crosses the dashed line (0.975).
+- **Extra searches** (next to Speak) = the adjustable limit on wasted searches. "No limit" is the default. Anumaan almost never needs a second search anyway.
 - **Speak** button = say your request out loud instead (needs Chrome and a mic).
 
 ### Replay
@@ -107,21 +108,23 @@ Then open **http://127.0.0.1:8765** in Chrome. Use light mode for presenting (th
 - **Accuracy 100%**, **Wrong commits 0**.
 - **Risk dial** = we tested three settings: Cautious, Anumaan, Bold. Bold scores slightly more (44.4) but **shows wrong products 3 times**. We chose **zero mistakes**.
 - "Unseen wording I / II" = 1,200 extra requests we generated with words the system had never seen. **Still zero wrong commits.**
+- **Search limit** (bottom) = the same agent scored with 0, 1, 2 or unlimited extra searches. On the dev set they're all identical, because it uses exactly 1 search. On Unseen wording I, a cap of 0 removes every wasted search but loses a few big corrections, so the score drops slightly (43.2 → 43.0). Click a row to apply that limit everywhere.
 
 ---
 
 ## 6. A 3-minute live demo you can follow
 
-| Time | Do this | Say this |
-|---|---|---|
-| 0:00 | Open **Listen**. | "Shopping apps wait for you to finish. Anumaan finds the product *while* you're still talking, and never shows the wrong one." |
-| 0:20 | Click the **Correction** example (it plays straight away). | "Watch it read one word at a time. Coloured words are what it understood: brand, colour, budget." |
-| 0:40 | When "large" gets struck through, point at it. | "The shopper changed their mind: large, *I mean* extra large. It didn't commit early, so it didn't get fooled." |
-| 1:00 | Point at the gold "Committed" on "for". | "Here, on 'for', the shopper moved on to *why* they want it. Exactly one product fits, so it commits. Two words early, and correct." |
-| 1:20 | Point at the result card and the Decision checklist. | "All four checks pass, and confidence crosses the line. That's the rule it follows." |
-| 1:40 | Click **Hinglish**. | "It understands how India actually shops: 'nahi' as a correction, 'dikhao na' as the end." |
-| 2:00 | Go to **Ledger**. | "Official scoring: 43.9 against a baseline of 20, 100% accurate, zero wrong products. A bolder setting scores a bit higher but shows wrong products, so we chose zero." |
-| 2:30 | Back to Listen; type your own request or press **Speak**. | "Works on anything you say, typed or spoken, in half a millisecond per word, with no AI model to pay for." |
+For the recorded video, follow **[VIDEO_SCRIPT.md](VIDEO_SCRIPT.md)** (take 2). It has exact timings and lines. For a live demo in front of judges, this shorter version works:
+
+| Do this | Say this |
+|---|---|
+| Open **Listen** (zoom the page to 80%). Click **Plain**. | "Shopping apps wait for you to finish. Anumaan finds the product *while* you're still talking, and never shows the wrong one." |
+| Point at the black **confidence line** in *Word by word*. | "Confidence after every word. When it crosses the dashed line at 0.975, it commits. Here, three words early." |
+| Click **Correction**. Point at the struck-through "large". | "The shopper changed their mind. Confidence stayed low during the correction, so it wasn't fooled." |
+| Click **Late detail**. | "It sounded finished at 'kurta', but no size yet, so it waited for the late detail." |
+| Click **Hinglish**. | "'Nahi' as a correction, 'dikhao na' as the end." |
+| Go to **Ledger**; click Unseen wording I and II; show **Search limit**. | "43.9 against a baseline of 20, zero wrong products, even on 1,200 unseen sentences. Wasted searches are capped, and the cap is adjustable." |
+| Back to Listen; press **Speak**. | "Typed or spoken, under a millisecond per word, with no AI model to pay for." |
 
 **Practice tip:** in **Replay**, the ◀ ▶ buttons let you pause on any word and explain it calmly.
 
@@ -130,7 +133,7 @@ Then open **http://127.0.0.1:8765** in Chrome. Use light mode for presenting (th
 ## 7. Questions judges might ask (simple answers)
 
 **"Is this using ChatGPT or some AI model?"**
-No. It's a fast rule-based language reader we built, plus the catalogue. No model sits on the scored path. So it's instant (about 0.5 ms per word), free to run, and gives the same answer every time.
+No. It's a fast rule-based language reader we built, plus the catalogue. No model sits on the scored path. So it's instant (under 1 ms per word), free to run, and gives the same answer every time.
 
 **"How does it know when to commit?"**
 It multiplies two chances: *only one product fits* × *no correction is still coming*. It commits when that reaches 0.975. The second number comes from measuring 300 real requests: corrections come right after values, never after "moving on" words.

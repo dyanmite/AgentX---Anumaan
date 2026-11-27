@@ -4,7 +4,7 @@ accuracy            0.953   (baseline 0.328)
 wrong commits       0 in 0 requests
 earliness           1.27 words before the end (8.5% of the request)
 searches/request    1.02   (wasted 0.02)
-latency             0.47 ms/word, p95 1.22 ms
+latency             1.46 ms/word, p95 4.91 ms
 SCORE               43.2   (baseline 12.3)
 
 by tag              n    accuracy  wrong  earliness  score

@@ -31,7 +31,7 @@ Searches are budgeted too. A search returning fewer than *k* products is a compl
 - 87 parser tests and the agent checks pass. Everything reproduces with `python run_all.py`.
 
 **Cost and scale.**
-- No language model sits on the scored path. Latency is about 0.5 ms per word on one CPU core.
+- No language model sits on the scored path. Latency is under 1 ms per word on one CPU core.
 - Zero inference cost per request: one catalogue search and pure Python. A million requests a day fit on a single small server.
 - Cost scales with sentence length, not catalogue size; onboarding a retailer means loading their catalogue.
 - The same per-word loop runs on a live transcript, ready for voice storefronts, WhatsApp shops and ONDC sellers.

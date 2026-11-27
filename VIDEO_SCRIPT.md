@@ -1,27 +1,32 @@
-# 3-minute demo video: script and shot list
+# 3-minute demo video: script and shot list (take 2)
 
-**Setup**
-- Run `python console/server.py` and open http://127.0.0.1:8765 in a full-screen browser at 1440×900, light theme.
-- Record the screen at 1080p with OBS (free), then add the voice-over.
-- Use the **Natural** pace. Every number on screen is real, so read them as shown.
+**Setup (do this first)**
+1. Restart the console so it runs the latest code: in the terminal where it runs, press Ctrl+C, then run `python console/server.py` again.
+2. Open http://127.0.0.1:8765/?theme=light in **Chrome**, press F11 for full screen, then **Ctrl+Shift+R** to load the newest page.
+3. **Zoom the page to 80% (Ctrl + −)** so the Decision panel and the Word-by-word chart are on screen without scrolling.
+4. Open the **Ledger** tab once and wait about a minute before recording: the Search limit table is computed in the background.
+5. Record at 1080p (OBS or Win+G). Use the **Natural** pace. Turn on Do Not Disturb and close other tabs.
+6. Target length is **2:50**. The hard limit is 3:00. Trim the start and end in any editor.
+
+Every number below was produced by the agent as it is now. Read numbers from the screen, not from memory.
 
 | Time | Screen | Voice-over |
 |---|---|---|
-| 0:00–0:15 | **Listen** view, empty. Type the README request and press *Play*. Let it run. | "A good shop assistant is already walking to the shelf before you finish your sentence, and never hands you the wrong thing. This is Anumaan." |
-| 0:15–0:35 | Same run finishing: filters fill, the shelf drops to 1 product, the confidence bar crosses its mark, the commit flag appears. | "Every word, it re-reads the request into five filters and scores a confidence: the chance that exactly one product fits, times the chance no correction is still coming. When that crosses 0.975, it commits." |
-| 0:35–1:00 | Click the **correction** example ("large I mean extra large"). Pause when "large" gets struck through. | "Shoppers change their minds. 'Large… I mean extra large'. The old value is struck out, and nothing was shown too early." |
-| 1:00–1:20 | Click the **after the end** example ("…size 8 UK. sorry, I meant UK 9"). | "The hardest case: a correction after the request sounded finished. Committing right after a value is wrong 9.4% of the time, so Anumaan waits for the closing words." |
-| 1:20–1:30 | Click the **Hinglish** example ("navy, nahi, in olive green… dikhao na"). | "It understands how India shops: 'nahi' as a correction, Hindi numbers, 'dikhao na' as the end of a request." |
-| 1:30–1:40 | Press **Speak** and say: "show me maroon, size medium, oops, extra small, Tanaro kurta, under fifteen hundred, for a wedding" (say "extra small", not "XS": Chrome tends to hear "excess"). Let the words and the confidence bar move live. | "And it works by voice: any speech-to-text, word by word, the same agent." |
-| 1:40–2:00 | **Replay** tab. Pick a dev request and point at the word-by-word timeline: estimate bars, the one search marker, the gold commit dot. | "Every product lookup is a counted search. Once a search returns a complete list, later words narrow it locally, so it uses exactly one search per request." |
-| 2:00–2:30 | **Ledger**: dev score 43.9 vs 20.0, then switch to *Unseen wording I* and *II* (0 wrong commits). Then the risk dial. | "On the development set: 43.9 against a baseline of 20, 100% accuracy, zero wrong commits. On 1,200 requests in wording it has never seen: still zero. We could buy a little earliness with a bolder policy, but it would show shoppers wrong products, and we chose zero." |
-| 2:30–2:50 | Architecture diagram (from ARCHITECTURE.md). | "No language model in the hot path: about half a millisecond per word, zero inference cost, fully reproducible. The same per-word loop runs on a live speech transcript, so it is ready for voice." |
-| 2:50–3:00 | Back to Listen, cursor in the box. | "Anumaan. It finds the product before you finish, and it is never wrong about it." |
+| 0:00–0:12 | **Listen**. Click **Plain**. | "A good shop assistant starts walking to the shelf before you finish your sentence, and never hands you the wrong thing. This is Anumaan." |
+| 0:12–0:35 | Let it play. Point at the **black confidence line** in *Word by word*: flat, then it jumps and crosses the dashed line on "for". | "After every word it fills five filters and computes a confidence: the chance that exactly one product fits, times the chance that no correction is still coming. The moment it crosses 0.975, it commits. Here that's on 'for', three words before the shopper finished." |
+| 0:35–0:55 | Click **Correction**. Point at the struck-through "large", then the line: stuck at 0.22 during "I mean extra large", then up to 0.98 at "for". | "Shoppers change their minds. 'Large, I mean extra large.' While the correction is still being spoken, confidence stays low, so nothing is shown too early. Then it commits to the extra-large shirt." |
+| 0:55–1:15 | Click **Late detail**. Pause after "kurta." | "This request sounds finished at 'kurta', but no size was given, so it waits. The size arrives late, 'make sure it's L', and only then does it commit, on the right size." |
+| 1:15–1:35 | Click **Correction at the end**. Point at confidence 0.91 right after "size 8". | "This is the hardest case. Right after 'size 8' confidence reaches 0.91, close but below the line. We measured that committing right after a value is wrong 9.4% of the time, and here the shopper says 'sorry, I meant UK 9'. Anumaan was still waiting." |
+| 1:35–1:45 | Click **Hinglish**. | "It understands how India shops: 'nahi' as a correction, 'dikhao na' as the end of a request." |
+| 1:45–2:00 | Press **Speak** and say: "show me maroon, size medium, oops, extra small, Tanaro kurta, under fifteen hundred, for a wedding". Press **Stop**. | "And it works by voice: the same agent, fed one word at a time." *(If the take goes wrong, cut this shot; the rest stands on its own.)* |
+| 2:00–2:20 | **Ledger**, Dev set: score 43.9 vs 20.0, 100% accuracy, 0 wrong commits. Click **Unseen wording I**, then **II** (about 3 s each). | "Scored by the official evaluate.py: 43.9 against a baseline of 20, 100% accuracy, zero wrong products. On 1,200 requests in wording it has never seen: still zero wrong commits." |
+| 2:20–2:35 | Still on Unseen wording I, scroll to **Search limit**. Point at the "None extra" row. | "Wasted searches are capped, and the cap is adjustable. It plans for one search, so it almost never needs a second. Allowing none at all costs only a little accuracy." |
+| 2:35–2:45 | Scroll up to the **risk dial**. | "A bolder setting scores slightly more but shows shoppers wrong products. We chose zero." |
+| 2:45–2:55 | Scroll to the top. Click **Dev set**. Hold on the score card. | "No language model and no inference cost: under a millisecond per word. Anumaan finds the product before you finish, and it is never wrong about it." |
 
-**Handy console options:** add `?theme=light` to the address to force the light theme (best for projection and video), and `?step=11` to open Listen paused at word 11 of the opening example, for a still of a request mid-way through.
+**Before you record**
+- Do one practice run with a stopwatch.
+- In the voice shot, say "extra small", not "XS" (Chrome hears "XS" as "excess"). Speak at a normal pace and press Stop right after "wedding".
+- Leave Replay out of this take: it doesn't fit in 3 minutes. It's in the repo for judges to explore.
 
-**Before recording:**
-1. Record in Chrome (not the Claude app's browser pane) so **Speak** works, and allow the microphone once beforehand. Do a test run of the voice line: if the recogniser mishears, re-record that shot.
-2. Close other tabs and turn on Do Not Disturb.
-3. Rehearse once and keep the cut under 3:00.
-4. Good request to pause on for the confidence bar: "show me maroon size M, oops, XS Tanaro kurta max 1500 for a wedding". Confidence reads 0.906 after "kurta", 0.5 while "1500" might still grow, then 0.98 at "for" and it commits.
+**Handy console options:** `?theme=light` forces the light theme. `?step=11` opens Listen paused at word 11 of the opening example.

@@ -17,7 +17,7 @@ word ──► [1] Parser (nlu.py) ────────► reading: 5 slots 
          finish(): re-check against the full request → final answer (never trusts the early commit)
 ```
 
-**1. Parser.** Every word re-parses the full prefix (about 0.5 ms), so corrections never leave stale state. It handles:
+**1. Parser.** Every word re-parses the full prefix (well under 1 ms), so corrections never leave stale state. It handles:
 - **Values:** longest-match phrases from a catalogue-derived vocabulary plus synonyms ("floaters" → sandals, "navy blue" → navy, "bhura" → brown). Ambiguous words like "shoes" become a *set* of categories, never a guess.
 - **Numbers:** spoken spans ("one thousand five hundred", "saadhe teen hazaar", "0.8k", "₹1,500"). They are split correctly when adjacent ("6,000 7 UK" is a price and a size) and labelled as price or size from cues ("under", "se kam", "UK", "waist", "number").
 - **Corrections:** "make that", "I mean", "nahi", "matlab", "or rather" and others. The last positive mention wins and the replaced value is shown struck through.
@@ -52,8 +52,8 @@ The policies are thresholds on this one scale: `tail` 0.985, `eager` 0.975 (defa
 | Early searches, checked against the full request before the answer is final | `Agent._search` / `_candidates`; `Agent.finish` re-checks |
 | Mid-request corrections and late constraints | last positive mention wins; negations become exclusions; 100% accuracy on both dev tags |
 | Stretch: Hindi–English code-mixed | Hindi numerals, "nahi"/"matlab" corrections, Hinglish colours and tails; 100% on the code_mixed tag |
-| Stretch: tunable limit on wasted searches | `Agent(max_wasted_searches=n)`; holds on every request (`tests/test_agent.py`) |
-| Stretch: voice demo | the console's **Speak** button streams browser speech-to-text into the same per-word loop (`initVoice` in `console/static/app.js`) |
+| Stretch: tunable limit on wasted searches | `Agent(max_wasted_searches=n)`; holds on every request (`tests/test_agent.py`). Adjustable live in the console (**Extra searches** on Listen), and the Ledger's **Search limit** table scores each cap with `evaluate.py` |
+| Stretch: voice demo | the console's **Speak** button streams browser speech-to-text into the same per-word loop (`initVoice` in `console/static/app.js`). Input is append-only: a word the agent heard is never taken back, even when the recogniser later rewrites it |
 
 **Results** (official `evaluate.py`):
 
@@ -66,7 +66,7 @@ The policies are thresholds on this one scale: `tail` 0.985, `eager` 0.975 (defa
 All misses on the unseen-wording sets are words deliberately left outside the lexicon (the out_of_vocab tag). They never cause a wrong commit: an unknown word leaves several products standing, so the agent waits.
 
 **Cost and scale.**
-- No LLM sits on the scored path. Latency is ~0.5 ms per word (p95 ~1.2 ms) on one CPU core.
+- No LLM sits on the scored path. Latency is under 1 ms per word on one CPU core (0.5 to 0.8 ms mean across runs, p95 about 1.4 ms; the Ledger measures it live, so the exact figure varies by machine).
 - The parser cost depends on sentence length, not catalogue size.
 - At millions of SKUs:
   - vocabularies are built per tenant from facet values;

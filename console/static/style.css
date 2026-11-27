@@ -397,6 +397,25 @@ main { flex: 1; width: 100%; max-width: 1200px; margin: 0 auto; padding: var(--s
 .tl .col .mk i.s { border: 1.5px solid var(--ink-2); }
 .tl .col .mk i.c { background: var(--gold); }
 .tl .col .mk i.x { background: var(--clay); }
+.tl { position: relative; height: 120px; }
+.conf-line { position: absolute; inset: 0; pointer-events: none; overflow: visible; }
+.conf-line .thr { stroke: var(--ink-2); stroke-width: 1.2; stroke-dasharray: 5 4; }
+.conf-line .thr-l { font: 500 11px var(--sans, Inter, sans-serif); fill: var(--ink-2); text-anchor: start; }
+.conf-line .halo { fill: none; stroke: var(--surface); stroke-width: 5; stroke-linejoin: round; stroke-linecap: round; }
+.conf-line .ln { fill: none; stroke: var(--ink); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.conf-line circle { fill: var(--ink); stroke: var(--surface); stroke-width: 1.5; }
+.conf-line circle.ok { fill: var(--accent); }
+.conf-line circle.c { fill: var(--gold); stroke: var(--ink); }
+.conf-line .v { font: 600 12px var(--mono, "JetBrains Mono", monospace); fill: var(--ink); paint-order: stroke; stroke: var(--surface); stroke-width: 3px; }
+.tl-key i.ln { width: 16px; height: 2px; border-radius: 1px; background: var(--ink); }
+.limit-sel { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink-3); }
+.limit-sel select { height: 30px; border-radius: var(--r-2, 8px); border: 1px solid var(--line, rgba(0,0,0,.15)); background: var(--surface); color: var(--ink); font: inherit; padding: 0 8px; }
+.limits { margin-top: var(--sp-4); }
+.limits-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: var(--sp-5, 24px); align-items: start; }
+.limits-body .seg { margin-bottom: var(--sp-3); flex-wrap: wrap; }
+.limits tr[data-lim] { cursor: pointer; }
+.limits tr.sel td { background: color-mix(in srgb, var(--accent) 12%, transparent); font-weight: 600; }
+@media (max-width: 1020px) { .limits-body { grid-template-columns: 1fr; } }
 .tl-axis { display: flex; justify-content: space-between; gap: var(--sp-3); font-size: 13px; color: var(--ink-3); margin-top: 10px; }
 .tl-key { display: flex; gap: var(--sp-4); flex-wrap: wrap; }
 .tl-key span { display: inline-flex; align-items: center; gap: 6px; }

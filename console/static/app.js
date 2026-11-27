@@ -40,6 +40,8 @@ const TIPS = {
   wrong: "A wrong commit means the agent showed the shopper a product and later had to change it. Each costs a full point.",
   best: "The score if every request were committed at the earliest word that makes the answer certain, with no mistakes.",
   searches: "Product lookups per request. Every search after the first is wasted and costs 0.02.",
+  limit: "An adjustable cap on wasted searches. The agent enforces it itself: once the cap is reached, it narrows the products it already has instead of searching again.",
+  confidence_line: "Confidence after each word. Anumaan commits the first time it crosses the dashed line.",
   confidence: "P(only one product fits) × P(no correction is still coming). Anumaan commits when this reaches the threshold.",
   latency: "Time Anumaan spends per word heard, on one CPU core. No language model is called.",
   saved: "Average number of words the shopper was still saying when the correct product was already on screen.",
@@ -66,9 +68,13 @@ const ICONS = {
 const icon = (n, cls = "ico") => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n]}</svg>`;
 const tip = (k) => `<span class="tip" tabindex="0" role="note" aria-label="${esc(TIPS[k])}" data-tip="${esc(TIPS[k])}">?</span>`;
 
-const state = { pace: 380, meta: null };
+const state = { pace: 380, meta: null, maxWasted: null };
+try { const v = localStorage.getItem("anumaan-search-limit"); if (v !== null && v !== "none") state.maxWasted = +v; } catch (e) { /* default */ }
+const limitLabel = (m) => (m === null ? "No limit" : m === 0 ? "None extra" : `${m} extra`);
 
 async function api(path, body) {
+  // every live run honours the chosen limit on wasted searches
+  if (body && path === "/api/trace") body = { ...body, max_wasted: state.maxWasted };
   const r = await fetch(path, body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : {});
   const data = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(data.error || r.statusText);
@@ -142,12 +148,18 @@ class Stage {
             <span><i style="background:color-mix(in srgb, var(--accent) 72%, var(--surface))"></i>products left (taller = fewer)</span>
             <span><i style="border:1.5px solid var(--ink-2)"></i>search</span>
             <span><i style="background:var(--gold)"></i>commit</span>
-            <span><i style="background:var(--clay)"></i>correction</span></span>`)}
+            <span><i style="background:var(--clay)"></i>correction</span>
+            <span><i class="ln"></i>confidence</span></span>`)}
           <div class="cell-body"><div class="tl" data-part="tl"></div><div class="tl-axis" data-part="axis"></div></div>
         </section>
         <div class="sec summary" data-part="final"></div>
       </div>`;
     this.part = (k) => $(`[data-part="${k}"]`, this.el);
+    // the confidence line is drawn in pixels: redraw when the chart changes width (resize, expand)
+    if (window.ResizeObserver) {
+      let lastW = 0;
+      new ResizeObserver(([e]) => { const w = Math.round(e.contentRect.width); if (w !== lastW) { lastW = w; if (this.run) this.renderTimeline(); } }).observe(this.part("tl"));
+    }
 
     // sentence ⇄ filters: hovering either lights up both
     const light = (slot, on) => $$(`[data-slot="${slot}"]`, this.el).forEach((x) => x.classList.toggle("lit", on));
@@ -352,7 +364,14 @@ class Stage {
               <div class="shelf${row.candidates.length > 4 ? " many" : ""}">${row.candidates.map((p) => this.prodRow(p)).join("")}</div>`;
     }
     this.part("shelf").innerHTML = html;
-    this.part("shelf-tag").textContent = row.searches ? plural(row.searches, "search") + " used" : "no search yet";
+    const used = this.searchesAt(row);
+    this.part("shelf-tag").textContent = used ? plural(used, "search") + " used" : "no search yet";
+  }
+
+  /* Searches spent so far. Once the request has ended, this includes the final check search,
+     which the per-word rows don't carry, so it matches the "Searches" tile below. */
+  searchesAt(row) {
+    return this.ended() ? Math.max(row.searches, this.run.final.searches || 0) : row.searches;
   }
 
   prodRow(p) {
@@ -371,7 +390,7 @@ class Stage {
       [g.filters, "Enough detail heard", filled.length ? filled.join(", ") : "nothing yet"],
       [g.settled, "Nothing left unsaid", done ? "the request is complete" : g.settled ? "no value is still being spoken" : row.open_reason],
       [g.tail, "The shopper has moved on", done ? "the request is complete" : g.tail ? "after a " + row.stage : "waiting for a closing word"],
-      [g.unique, "Exactly one product fits", row.candidate_count === null ? "not searched yet" : plural(row.candidate_count, "product")],
+      [g.unique, "Exactly one product fits", row.candidate_count === null ? (done ? "checked by the final search" : "not searched yet") : plural(row.candidate_count, "product")],
     ];
     let v, ic, say, sub;
     if (row.commit_broken) { v = "warn"; ic = "alert"; say = "The answer changed after the commit"; sub = "A late correction overruled the shown product."; }
@@ -388,12 +407,13 @@ class Stage {
       `<div class="conf${conf >= row.threshold ? " ok" : ""}"><div class="conf-l"><span>Confidence${tip("confidence")} <b>${conf.toFixed(2)}</b></span>
        <span class="thr">commits at ${row.threshold}</span></div>
        <div class="cbar"><i style="width:${Math.min(100, conf * 100).toFixed(1)}%"></i><em style="left:${(row.threshold * 100).toFixed(1)}%"></em></div></div>`;
-    const dots = Array.from({ length: Math.max(3, row.searches) }, (_, i) => `<b class="${i < row.searches ? "on" : ""}"></b>`).join("");
+    const used = this.searchesAt(row);
+    const dots = Array.from({ length: Math.max(3, used) }, (_, i) => `<b class="${i < used ? "on" : ""}"></b>`).join("");
     this.part("decision").innerHTML = `
       <div class="verdict ${v}"><span class="vi">${icon(ic)}</span><div><div class="say">${esc(say)}</div><div class="sub">${esc(sub)}</div></div></div>
       ${confHtml}
       <ul class="checks">${checks.map(([ok, t, s]) => `<li class="${ok ? "ok" : ""}"><span class="c">${icon("check")}</span><span>${t}<small>${esc(s)}</small></span></li>`).join("")}</ul>
-      <div class="meter">${dots}<span style="margin-left:6px">${plural(row.searches, "search")} used</span>${tip("searches")}</div>`;
+      <div class="meter">${dots}<span style="margin-left:6px">${plural(used, "search")} used${run.max_wasted === null || run.max_wasted === undefined ? "" : ` · limit ${1 + run.max_wasted}`}</span>${tip("searches")}</div>`;
   }
 
   renderTimeline() {
@@ -419,10 +439,34 @@ class Stage {
       html += `<div class="${cls.join(" ")}" data-t="${t}" title="${esc(`“${run.words[i]}”: ${what}`)}"><div class="mk">${mk}</div><div class="bar-v" style="height:${h}px"></div></div>`;
     });
     const tl = this.part("tl");
-    tl.innerHTML = html;
+    tl.innerHTML = html + this.confLine();
     tl.onclick = (e) => { const col = e.target.closest(".col"); if (col) { this.stop(); this.show(+col.dataset.t); } };
     const shownCw = cw && this.step >= cw ? cw : null;
     this.part("axis").innerHTML = `<span>word 1</span><span>${shownCw ? `committed at word ${cw}` + (this.live ? "" : `, ${plural(n - cw, "word")} before the end`) : this.live || this.step < n ? "listening…" : "no early commit"}</span><span>word ${n}</span>`;
+  }
+
+  /* Confidence after each word heard so far, drawn over the bars, with the commit threshold dashed.
+     Shown up to the current word only, so it rises as the request plays. */
+  confLine() {
+    const run = this.run, rows = run.rows, n = rows.length, tl = this.part("tl");
+    const W = tl.clientWidth, H = tl.clientHeight;
+    if (!W || !H || !n) return "";
+    const gap = 5, w = (W - gap * (n - 1)) / n;
+    const top = 14, bot = H - 4;                     // keep clear of the markers row
+    const y = (c) => bot - (bot - top) * Math.max(0, Math.min(1, c || 0));
+    const x = (i) => i * (w + gap) + w / 2;
+    const thr = rows.find((r) => r.threshold)?.threshold ?? 0.975;
+    const upto = Math.min(this.step, n);
+    const pts = rows.slice(0, upto).map((r, i) => [x(i), y(r.confidence)]);
+    const path = pts.map(([a, b], i) => `${i ? "L" : "M"}${a.toFixed(1)},${b.toFixed(1)}`).join(" ");
+    const cw = run.final.commit_word;
+    const dots = pts.map(([a, b], i) => `<circle cx="${a.toFixed(1)}" cy="${b.toFixed(1)}" r="${i + 1 === cw ? 4.5 : 2.6}" class="${i + 1 === cw ? "c" : (rows[i].confidence || 0) >= thr ? "ok" : ""}"/>`).join("");
+    const last = pts[pts.length - 1];
+    const val = last ? `<text x="${Math.min(last[0] + 7, W - 34).toFixed(1)}" y="${(last[1] - 6).toFixed(1)}" class="v">${(rows[upto - 1].confidence || 0).toFixed(2)}</text>` : "";
+    return `<svg class="conf-line" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" aria-hidden="true">
+      <line x1="0" x2="${W}" y1="${y(thr)}" y2="${y(thr)}" class="thr"/>
+      <text x="2" y="${y(thr) - 4}" class="thr-l">commits at ${thr}</text>
+      ${pts.length > 1 ? `<path d="${path}" class="halo"/><path d="${path}" class="ln"/>` : ""}${dots}${val}</svg>`;
   }
 
   renderFinal() {
@@ -485,6 +529,10 @@ function initListen() {
       try { listenStage.load(await api("/api/trace", { text: v.trim() }), { animate: false, live: true }); } catch (err) { /* keep typing */ }
     }, 60);
   });
+  const sel = $("#search-limit");
+  sel.innerHTML = (state.meta.search_limits || [null]).map((m) => `<option value="${m === null ? "none" : m}">${limitLabel(m)}</option>`).join("");
+  sel.value = state.maxWasted === null ? "none" : String(state.maxWasted);
+  sel.onchange = () => setSearchLimit(sel.value === "none" ? null : +sel.value);
   const m = state.meta;
   if (m.categories) {
     $("#store-hint").innerHTML = `<summary>${icon("spark")}What can I ask for?</summary>
@@ -509,9 +557,26 @@ function showStageError(el, err) {
 }
 
 /* Voice: any speech-to-text works, because the agent only needs words in order. This uses the
-   browser's own recogniser (Chrome / Edge). Each time the recogniser settles a word, the words so
-   far go through the agent again, exactly as typed words do. The last interim word is held back
-   because the recogniser may still change it. */
+   browser's own recogniser (Chrome / Edge). The last interim word is held back because the
+   recogniser may still change it.
+   A word the agent has heard is never taken back. Chrome sometimes rewrites earlier words when it
+   finalises a phrase (it once dropped "Tanaro kurta" after the agent had already committed on it),
+   and re-running on that rewrite would make a final answer vanish. So the agent's input only ever
+   grows: when the recogniser revises the past, only the genuinely new words at the end are added.
+   This is how a streaming agent hears speech anyway: one word at a time, no rewinds. */
+const norm = (w) => w.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+function extendHeard(heard, latest) {
+  if (!heard.length) return latest.slice();
+  // align the end of what was heard with the latest transcript (last two words, then one)
+  for (const k of [2, 1]) {
+    if (heard.length < k) continue;
+    const tail = heard.slice(-k).map(norm);
+    for (let i = latest.length - k; i >= 0; i--) {
+      if (tail.every((w, j) => norm(latest[i + j]) === w)) return heard.concat(latest.slice(i + k));
+    }
+  }
+  return heard.concat(latest.slice(heard.length)); // no overlap found: fall back to position
+}
 function initVoice() {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   const btn = $("#mic"), note = $("#voice-note"), box = $("#ask-text");
@@ -521,7 +586,7 @@ function initVoice() {
     btn.dataset.tip = "Voice needs Chrome or Edge";
     return;
   }
-  let rec = null, on = false, failed = false, finals = "", lastSent = "", pending = null;
+  let rec = null, on = false, failed = false, finals = "", lastSent = "", pending = null, heard = [];
   const send = (text, live = true) => {
     if (!text || (live && text === lastSent)) return;
     lastSent = text;
@@ -542,7 +607,7 @@ function initVoice() {
     rec.lang = "en-IN";
     rec.continuous = true;
     rec.interimResults = true;
-    finals = ""; lastSent = ""; failed = false;
+    finals = ""; lastSent = ""; failed = false; heard = [];
     box.value = ""; autosize();
     $$("#examples button").forEach((x) => x.classList.remove("on"));
     rec.onresult = (e) => {
@@ -551,9 +616,11 @@ function initVoice() {
         const t = e.results[i][0].transcript;
         if (e.results[i].isFinal) finals += t + " "; else interim += t;
       }
-      const shown = (finals + interim).replace(/\s+/g, " ").trim();
-      box.value = shown; autosize();
-      send(interim.trim() ? shown.split(" ").slice(0, -1).join(" ") : shown);
+      const words = (finals + interim).replace(/\s+/g, " ").trim().split(" ").filter(Boolean);
+      const held = interim.trim() ? words.pop() : null;
+      heard = extendHeard(heard, words);
+      box.value = heard.concat(held ? [held] : []).join(" "); autosize();
+      send(heard.join(" "));
     };
     rec.onerror = (e) => {
       failed = true;
@@ -567,7 +634,11 @@ function initVoice() {
     };
     rec.onend = () => {
       setOn(false);
-      const text = box.value.trim();
+      // once the speaker stops, the held-back word on screen counts as heard too
+      const shown = box.value.trim().split(" ").filter(Boolean);
+      heard = extendHeard(shown, finals.replace(/\s+/g, " ").trim().split(" ").filter(Boolean));
+      const text = heard.join(" ");
+      box.value = text; autosize();
       if (text) send(text, false);
       if (!failed) say(text ? "Done. The final answer is checked against everything you said." : "");
     };
@@ -579,6 +650,18 @@ function initVoice() {
       say("Couldn't start the microphone: " + err.message, true);
     }
   };
+}
+
+/* The adjustable limit on wasted searches. It applies everywhere: typed, spoken, replayed. */
+function setSearchLimit(m) {
+  state.maxWasted = m;
+  try { localStorage.setItem("anumaan-search-limit", m === null ? "none" : String(m)); } catch (e) { /* not saved */ }
+  const sel = $("#search-limit"); if (sel) sel.value = m === null ? "none" : String(m);
+  // re-run what is on screen under the new limit
+  const text = $("#ask-text").value.trim();
+  if (text && listenStage.run) api("/api/trace", { text }).then((run) => listenStage.load(run, { animate: false })).catch(() => {});
+  if (replay.current) openReplay(replay.current);
+  if ($("#view-ledger").classList.contains("on")) renderLimits();
 }
 
 async function hear() {
@@ -753,7 +836,37 @@ async function renderLedger() {
         </tbody></table>
         <p class="note">Bold commits as a new phrase opens. That buys a little earliness, but corrections land right after values, so it sometimes shows a wrong product. Anumaan keeps that at zero.${bound ? ` With 0 wrong in ${s.commits} commits, the true rate is below ${bound.toFixed(2)}% at 95% confidence.` : ""}</p>
       </section>
+    </div>
+    <section class="panel sec limits" id="limits"></section>`;
+  renderLimits();
+}
+
+/* Search limit: the same agent, scored under each cap on wasted searches. */
+async function renderLimits() {
+  const el = $("#limits"); if (!el) return;
+  const set = ledgerSet;
+  el.innerHTML = `<p class="label">Search limit<span class="aside">how many extra searches it may spend</span></p><div class="skel" style="height:120px"></div>`;
+  let d;
+  try { d = await api(`/api/search-limits?set=${set}`); } catch (err) { el.innerHTML = `<p class="note">${icon("alert")} Couldn't score the limits: ${esc(err.message)}</p>`; return; }
+  if (set !== ledgerSet || !$("#limits")) return;
+  const cur = state.maxWasted;
+  const k = (m) => (m === null ? "none" : String(m));
+  el.innerHTML = `
+    <p class="label"><span>Search limit${tip("limit")}</span><span class="aside">how many extra searches it may spend</span></p>
+    <div class="limits-body">
+      <div>
+        <div class="seg" role="radiogroup" aria-label="Limit on extra searches">${d.limits.map((r) => `<button type="button" role="radio" data-lim="${k(r.limit)}" aria-checked="${r.limit === cur}">${limitLabel(r.limit)}</button>`).join("")}</div>
+        <p class="note">The first search is free; each one after it is wasted and costs 0.02. Anumaan plans for one search and narrows later words inside that result, so it rarely needs a second. A second search only happens after a big correction (say, a different brand and product). Capping it saves the cost but can miss that correction. The limit you pick here also applies on Listen and Replay.</p>
+      </div>
+      <div class="table-wrap"><table class="t"><thead><tr><th>Extra searches</th><th class="n">Score</th><th class="n">Accuracy</th><th class="n">Searches / request</th><th class="n">Most in one request</th><th class="n">Wrong</th></tr></thead><tbody>
+        ${d.limits.map((r) => `<tr class="${r.limit === cur ? "sel" : ""}" data-lim="${k(r.limit)}"><td>${limitLabel(r.limit)}</td><td class="n strong">${r.score.toFixed(1)}</td>
+          <td class="n">${pct(r.accuracy)}</td><td class="n">${r.searches.toFixed(3)}</td><td class="n">${r.max_searches}</td><td class="n ${r.wrong_commits ? "" : "ok"}">${r.wrong_commits}</td></tr>`).join("")}
+      </tbody></table></div>
     </div>`;
+  el.onclick = (e) => {
+    const b = e.target.closest("[data-lim]"); if (!b) return;
+    setSearchLimit(b.dataset.lim === "none" ? null : +b.dataset.lim);
+  };
 }
 
 /* ================================================================================
@@ -769,7 +882,7 @@ function setView(v) {
 async function main() {
   state.meta = await api("/api/meta");
   $("#status").innerHTML = `<span><span class="dot"></span>${state.meta.catalogue_size.toLocaleString("en-IN")} products</span>
-    <span>no model calls · 0.5 ms a word</span>`;
+    <span>no model calls · under 1 ms a word</span>`;
   $("#foot-note").textContent = "Every lookup is a counted search. The agent never sees the answers.";
   $$(".tabs button").forEach((b) => (b.onclick = () => setView(b.dataset.view)));
   $("#theme").onclick = () => {
